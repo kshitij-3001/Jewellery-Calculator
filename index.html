@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jewellery Price Calculator</title>
+  <style>
+    :root {
+      --bg: #0b0f15;
+      --card: #121826;
+      --muted: #9aa4b2;
+      --text: #e8edf5;
+      --accent: #4f8cff;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #1f2a3b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .container{ max-width:1100px; margin: 24px auto; padding: 0 16px; }
+    h1{ font-size: 22px; margin: 0 0 16px; }
+    .sub{ color: var(--muted); margin-top: -8px; margin-bottom: 20px; }
+    .grid{ display:grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+    .card{ background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .span-12{ grid-column: span 12; }
+    .span-6{ grid-column: span 6; }
+    .span-4{ grid-column: span 4; }
+    .span-3{ grid-column: span 3; }
+    label{ display:block; font-size:12px; color: var(--muted); margin-bottom:6px; }
+    input[type="number"], select, input[type="text"]{
+      width:100%; padding:10px 12px; border-radius: 10px; border:1px solid var(--border);
+      background:#0f1420; color:var(--text);
+    }
+    .row{ display:flex; gap:10px; align-items:center; }
+    .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius: 12px; border:1px solid var(--border); background:#0f1420; color:var(--text); cursor:pointer; }
+    .btn.primary{ background: var(--accent); border-color: transparent; color:white; }
+    .btn.ghost{ background: transparent; }
+    .btn:disabled{ opacity:.6; cursor:not-allowed; }
+    .pill{ font-variant-numeric: tabular-nums; background:#0f1420; border:1px dashed var(--border); padding:8px 10px; border-radius:12px; }
+    .muted{ color: var(--muted); }
+    .kv{ display:flex; justify-content:space-between; gap:16px; padding:6px 0; border-bottom:1px dashed var(--border);}    
+    .kv:last-child{ border-bottom:none; }
+    .kv .label{ color: var(--muted); }
+    .kv .value{ font-variant-numeric: tabular-nums; }
+    .total{ font-size: 22px; font-weight: 700; }
+    .badge{ display:inline-block; padding:4px 8px; border-radius:999px; border:1px solid var(--border); background:#0f1420; color: var(--muted); font-size: 12px; }
+    .section-title{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .help{ font-size:12px; color:var(--muted); }
+    .hr{ height:1px; background:var(--border); margin: 10px 0; }
+    @media (max-width: 900px){ .span-6{ grid-column: span 12;} .span-4{ grid-column: span 12;} .span-3{ grid-column: span 6; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Jewellery Price Calculator</h1>
+    <div class="sub">Quickly estimate retail price with purity, wastage, making, stones, and GST. Defaults reflect India (GST 3%).</div>
+
+    <div class="grid">
+      <!-- Inputs -->
+      <div class="card span-6">
+        <div class="section-title"><strong>Metal & Purity</strong><span class="badge" id="purityBadge">Purity: 22K (91.6%)</span></div>
+        <div class="grid">
+          <div class="span-6">
+            <label>Metal</label>
+            <select id="metal">
+              <option value="gold" selected>Gold</option>
+              <option value="silver">Silver</option>
+              <option value="platinum">Platinum</option>
+            </select>
+          </div>
+          <div class="span-6">
+            <label>Karat / Fineness</label>
+            <select id="karat">
+              <option value="24">24K (99.9%)</option>
+              <option value="22" selected>22K (91.6%)</option>
+              <option value="20">20K (83.3%)</option>
+              <option value="18">18K (75.0%)</option>
+              <option value="14">14K (58.5%)</option>
+              <option value="925">Silver 925 (92.5%)</option>
+              <option value="999">Fine (99.9%)</option>
+            </select>
+          </div>
+          <div class="span-6">
+            <label>Net Weight (grams)</label>
+            <input type="number" id="weight" step="0.01" value="7.5" />
+          </div>
+          <div class="span-6">
+            <label>Market Rate (₹/g) <span class="muted">for 24K / 999</span></label>
+            <input type="number" id="rate24" step="0.01" value="7000" />
+          </div>
+          <div class="span-6">
+            <label>Wastage (%)</label>
+            <input type="number" id="wastagePct" step="0.1" value="3" />
+          </div>
+          <div class="span-6">
+            <label>Making Charge</label>
+            <div class="row">
+              <input type="number" id="makingValue" step="0.01" value="12" />
+              <select id="makingMode">
+                <option value="percent" selected>% of metal value</option>
+                <option value="perg">₹ per gram</option>
+                <option value="flat">Flat ₹</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="section-title"><strong>Stones & Other</strong><span class="help">Leave zero if not applicable</span></div>
+        <div class="grid">
+          <div class="span-6">
+            <label>Stones / Diamonds (₹)</label>
+            <input type="number" id="stones" step="0.01" value="0" />
+          </div>
+          <div class="span-6">
+            <label>Stone Setting / Labour (₹)</label>
+            <input type="number" id="stoneSetting" step="0.01" value="0" />
+          </div>
+          <div class="span-6">
+            <label>Hallmarking (₹)</label>
+            <input type="number" id="hallmark" step="0.01" value="45" />
+          </div>
+          <div class="span-6">
+            <label>Discount (%)</label>
+            <input type="number" id="discountPct" step="0.1" value="0" />
+          </div>
+          <div class="span-6">
+            <label>GST (%)</label>
+            <input type="number" id="gstPct" step="0.1" value="3" />
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="row">
+          <button class="btn" id="resetBtn">Reset</button>
+          <button class="btn ghost" id="shareBtn">Share Link</button>
+          <button class="btn primary" id="printBtn">Print/Save PDF</button>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="card span-6">
+        <div class="section-title"><strong>Breakdown</strong><span class="badge" id="effRateBadge">Effective: ₹—/g</span></div>
+        <div class="kv"><div class="label">Base Rate (24K)</div><div class="value" id="baseRate">₹—</div></div>
+        <div class="kv"><div class="label">Purity Factor</div><div class="value" id="purityFactor">—</div></div>
+        <div class="kv"><div class="label">Adjusted Rate (selected purity)</div><div class="value" id="adjRate">₹—</div></div>
+        <div class="kv"><div class="label">Metal Value</div><div class="value" id="metalValue">₹—</div></div>
+        <div class="kv"><div class="label">Wastage</div><div class="value" id="wastageValue">₹—</div></div>
+        <div class="kv"><div class="label">Making Charge</div><div class="value" id="makingCharge">₹—</div></div>
+        <div class="kv"><div class="label">Stones / Diamonds</div><div class="value" id="stonesValue">₹—</div></div>
+        <div class="kv"><div class="label">Stone Setting</div><div class="value" id="stoneSettingValue">₹—</div></div>
+        <div class="kv"><div class="label">Hallmarking</div><div class="value" id="hallmarkValue">₹—</div></div>
+        <div class="kv"><div class="label">Sub‑Total</div><div class="value" id="subTotal">₹—</div></div>
+        <div class="kv"><div class="label">Discount</div><div class="value" id="discountValue">− ₹—</div></div>
+        <div class="kv"><div class="label">Taxable Amount</div><div class="value" id="taxable">₹—</div></div>
+        <div class="kv"><div class="label">GST</div><div class="value" id="gstValue">₹—</div></div>
+        <div class="kv total"><div class="label">Grand Total</div><div class="value" id="grandTotal">₹—</div></div>
+      </div>
+
+      <div class="card span-12" id="notes">
+        <strong>Notes</strong>
+        <ul class="muted">
+          <li>Enter 24K/999 market rate; calculator adjusts for selected purity (e.g., 22K → 0.916).</li>
+          <li>Making charge can be % of metal value, ₹/g, or a flat ₹ amount.</li>
+          <li>Wastage is calculated on metal value.</li>
+          <li>GST default is 3% (India). Update if your jurisdiction differs.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    const fmt = n => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits: 2}).format(n || 0);
+
+    const karatToPurity = (k) => {
+      const map = {
+        "24": 0.999,
+        "22": 0.916,
+        "20": 0.833,
+        "18": 0.750,
+        "14": 0.585,
+        "925": 0.925,
+        "999": 0.999
+      };
+      return map[String(k)] ?? 1;
+    };
+
+    const inputs = [
+      'metal','karat','weight','rate24','wastagePct','makingValue','makingMode','stones','stoneSetting','hallmark','discountPct','gstPct'
+    ];
+
+    const state = Object.fromEntries(inputs.map(id => [id, null]));
+
+    inputs.forEach(id => {
+      el(id).addEventListener('input', recalc);
+      el(id).addEventListener('change', recalc);
+    });
+
+    el('resetBtn').addEventListener('click', () => { document.querySelectorAll('input').forEach(i=>{ if(i.type==='number') i.value = i.defaultValue || 0; }); document.querySelectorAll('select').forEach(s=>{ const opt=[...s.options].find(o=>o.defaultSelected); if(opt) s.value=opt.value; }); recalc(); });
+    el('printBtn').addEventListener('click', () => window.print());
+    el('shareBtn').addEventListener('click', () => {
+      const params = new URLSearchParams();
+      inputs.forEach(id=> params.set(id, el(id).value));
+      const url = location.origin + location.pathname + '?' + params.toString();
+      navigator.clipboard.writeText(url).then(()=>{
+        el('shareBtn').textContent = 'Link copied!';
+        setTimeout(()=> el('shareBtn').textContent = 'Share Link', 1200);
+      });
+    });
+
+    function loadFromQuery(){
+      const q = new URLSearchParams(location.search);
+      inputs.forEach(id => { if(q.has(id)) el(id).value = q.get(id); });
+    }
+
+    function recalc(){
+      // read
+      inputs.forEach(id => state[id] = el(id).value);
+
+      const karat = state.karat;
+      const purity = karatToPurity(karat);
+      el('purityBadge').textContent = `Purity: ${karatLabel(karat)} (${(purity*100).toFixed(1)}%)`;
+
+      const weight = +state.weight || 0;
+      const rate24 = +state.rate24 || 0;
+      const adjRate = rate24 * purity;
+
+      const metalValue = adjRate * weight;
+      const wastage = metalValue * ((+state.wastagePct || 0)/100);
+
+      let making = 0;
+      const mv = +state.makingValue || 0;
+      if(state.makingMode === 'percent') making = metalValue * (mv/100);
+      else if(state.makingMode === 'perg') making = weight * mv;
+      else making = mv; // flat
+
+      const stones = +state.stones || 0;
+      const stoneSetting = +state.stoneSetting || 0;
+      const hallmark = +state.hallmark || 0;
+
+      const subTotal = metalValue + wastage + making + stones + stoneSetting + hallmark;
+      const discount = subTotal * ((+state.discountPct || 0)/100);
+      const taxable = Math.max(0, subTotal - discount);
+      const gst = taxable * ((+state.gstPct || 0)/100);
+      const grand = taxable + gst;
+
+      const effPerGram = weight > 0 ? grand / weight : 0;
+
+      // write
+      el('baseRate').textContent = fmt(rate24);
+      el('purityFactor').textContent = purity.toFixed(3);
+      el('adjRate').textContent = fmt(adjRate);
+      el('metalValue').textContent = fmt(metalValue);
+      el('wastageValue').textContent = fmt(wastage);
+      el('makingCharge').textContent = fmt(making);
+      el('stonesValue').textContent = fmt(stones);
+      el('stoneSettingValue').textContent = fmt(stoneSetting);
+      el('hallmarkValue').textContent = fmt(hallmark);
+      el('subTotal').textContent = fmt(subTotal);
+      el('discountValue').textContent = `− ${fmt(discount)}`;
+      el('taxable').textContent = fmt(taxable);
+      el('gstValue').textContent = fmt(gst);
+      el('grandTotal').textContent = fmt(grand);
+      el('effRateBadge').textContent = `Effective: ${fmt(effPerGram)}/g`;
+    }
+
+    function karatLabel(k){
+      if(k === '925') return 'Silver 925';
+      if(k === '999') return '999';
+      return `${k}K`;
+    }
+
+    loadFromQuery();
+    recalc();
+  </script>
+</body>
+</html>
